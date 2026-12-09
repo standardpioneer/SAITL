@@ -24,15 +24,21 @@ SAITL specifications are intentionally layered so universal mechanics stay clean
 2. **`SAITL Corporate Standard Addendum`** — Organization-specific defaults layered on top of the Universal Skill (e.g., preferred UI frameworks such as Solid/Lit web components over React, starter scaffolds such as `df-bucket-locator`, naming conventions, notification providers, and formatting standards).
 3. **`SAITL Specific Addendum`** — Per-use-case skills, domain heuristics, and intent entries for one concrete SAITL instance (e.g., Video-Making Pipeline, Hourly Logger).
 
+### Operational Boundary: Always-Beta Scope `[Settled]`
+- By definition, a self-modifying agentic system is **always beta**—in the worst case, a change can break execution (mitigated by automatic rollback to last known working state).
+- **Never deploy SAITL for life-critical or zero-failure-tolerance systems** (e.g., banking, shopping carts/payment flows, or medical systems).
+
 ---
 
 ## 2. Canonical Glossary & Ontology
+
+> **Maintenance Convention:** Keep the tables below concise and scannable. Whenever a term outgrows a brief table row, add a `[more details](docs/terms/<term>.md)` link to a dedicated external Markdown file rather than bloating the table.
 
 ### 2.1 Settled Terms `[Settled]`
 
 | Term | Definition |
 | :--- | :--- |
-| **SAITL** | *Supervising Agent In The Loop.* Both the overall pattern and a specific supervising instance (Outer Loop) governing a single business use case. *(Note: Canonical acronym; supersedes earlier ad-hoc variants.)* |
+| **SAITL** | *Supervising Agent In The Loop.* Both the overall pattern and a specific supervising instance (Outer Loop) governing a single business use case. *(Note: SA-ITL is an intentional word-play on H-ITL, emphasizing that the Supervising Agent plays much of the same role as a Human, in this design.)* |
 | **SAITL Standard Configuration** | The complete interworking group for a use case: one **SAITL** instance (Outer Loop), its **SAITL Sub-Agents**, its **SAITL Companion App**, and its **SAITL Managed Services**. |
 | **SAITL Hello World Configuration** | A fully operational **SAITL Standard Configuration** where all machinery (Outer Loop, Inner Loop, Companion App, Managed Services, logging) runs end-to-end, but no material business intent or use-case features are engaged yet. Serves as the starting baseline for the Progressive Intent Loop. |
 | **SAITL Desktop** | SAITL running inside a local frontier AI client (Claude Code, Codex, Antigravity, Copilot, etc.) directed interactively by a human admin rather than schedules/events. Ideal for initial creation, debugging, admin, and iterative trial-and-error on intent changes. |
@@ -40,17 +46,17 @@ SAITL specifications are intentionally layered so universal mechanics stay clean
 | **SAITL Portability Handoff (`Desktop ↔ CFOS`)** | The bidirectional workflow for migrating a SAITL instance from **SAITL Desktop** to **SAITL CFOS** (*Transfer & Deploy*) and pulling it back into **SAITL Desktop** when debugging or heavy intent iteration is needed. *(Concrete sync/handoff mechanics are `[Deferred]`.)* |
 | **DO (Durable Object)** | Cloudflare stateful compute unit backed by embedded SQLite. Used **exclusively** for agent-private runtime state (cycle logs, git metadata)—never for shared domain data. |
 | **SAITL Sub-Agent** | A headless, isolated, **non-RSI** Inner-Loop worker coded by, managed by, and running under SAITL. Scoped to a narrow responsibility ("smallest reasonable agent") to keep context small and allow cheaper/smaller models. Persists its own cycle/git logs in its DO and reports them back to SAITL upon completion. |
-| **SAITL Companion App** | The default RBAC-secured web application for humans to interact with **SAITL Managed Services** (CRUD, team sharing, HITL review/approval) and optionally submit intent updates or system-fix requests (`[FIX THE SYSTEM HERE]`) back to the Outer Loop. Always a conventional app—never a gadget/sub-agent. |
+| **SAITL Companion App** | The default RBAC or white-list secured web application for humans to interact with **SAITL Managed Services** (CRUD, team sharing, HITL review/approval) and optionally submit intent updates or system-fix requests (`[FIX THE SYSTEM HERE]`) back to the Outer Loop. Always a conventional app—never a gadget/sub-agent. |
 | **SAITL Companion App Deployment** | Physical build and deployment of a **SAITL Companion App** (e.g., JS bundles onto target hosts/static hosting). |
 | **SAITL Managed Services** | Shared external persistence and infrastructure accessed by both SAITL Sub-Agents and the human team via the Companion App (Cloudflare D1, R2, KV as defaults; conceptually cloud-agnostic). Explicitly distinct from any agent's private DO SQLite. |
-| **HITL (Human In The Loop)** | Any human who manages, feeds inputs to, authors intent for, reviews outputs from, or consumes **SAITL Managed Services**. Operates in two hats (often the same person): *HITL Operator/Reviewer* (via Companion App) and *HITL Admin/Intent Owner* (via SAITL Desktop or Companion App intent ingress). |
+| **HITL (Human In The Loop)** | Any human who manages, feeds inputs to, authors intent for, reviews outputs from, or consumes **SAITL Managed Services**. Operates in two hats (often the same person): *HITL Operator/Consumer* (via Companion App) and *HITL Admin/Intent Owner* (via SAITL Desktop or Companion App intent ingress). |
 | **Cycle** | A single tracked execution/LLM turn capturing prompt + prior context, model identifier, response, and generated/modified artifact diffs (e.g., `server.js`, `client.js`, skill files). |
 | **Cycle Correlation Key** | A parent-generated timestamp/run ID passed from the Outer Loop down to every invoked **SAITL Sub-Agent** so distributed cycle logs and git commits can be joined for cross-agent root-cause diagnosis and regression testing. |
 | **SAITL CFOS Cycle Data** | Per-cycle request/response/artifact records persisted in **DO SQLite** when running on **SAITL CFOS**. |
 | **SAITL Desktop Cycle Data** | Per-cycle request/response/artifact records persisted in local **JSON** when running on **SAITL Desktop**. |
 | **Cycle Telemetry Return** | The structured completion payload a **SAITL Sub-Agent** sends back up to **SAITL** containing its Cycle Data, git commit reference, and execution outcome so the Outer Loop can execute regression tests and RSI over sub-agent work. |
 | **Decision Model (`System-1` / `JEV-style Model`)** | A fast, ultra-low-cost classification/typing/routing model invoked ahead of frontier LLMs in both Outer-Loop and Sub-Agent flows whenever discrete routing or typing decisions can prevent unnecessary expensive LLM calls. |
-| **Progressive Intent Loop** | *(Informally: "Start Working, Act Surprised" / `yes-but` loop.)* The anti-waterfall workflow where SAITL immediately ships a working **SAITL Hello World Configuration** even from sparse intent, letting the HITL react to concrete behavior and iteratively append missing intent. |
+| **Progressive Intent Loop** | The capacity to work with any amount of provided intent, from zero to 100% complete. SAITL immediately ships a working **SAITL Hello World Configuration** if zero intent is provided, letting the HITL react to concrete behavior and iteratively append missing intent, as it is provided - either in small iterations, or all at once. |
 | **Intent Coach (`What-Not-How Guard`)** | Outer-Loop ingestion behavior that flags imperative "How-to" user input, infers the underlying declarative "What" (Intent), confirms it with the user, and progressively trains humans to think in Intents/OKRs. |
 | **Resource-Gap Escalation** | A structured halt triggered when SAITL cannot start or test a cycle because HITL-expected files, data, credentials, or test resources are missing—routing an actionable request back to the HITL via the Companion App / notification channel. |
 | **Cross-Model Code Review** | Mandatory lightweight Outer-Loop code review performed by a **different LLM model** than the model that generated the code. |
@@ -80,7 +86,7 @@ SAITL specifications are intentionally layered so universal mechanics stay clean
                    ▼                                 ▼
 ┌─────────────────────────────────────┐   ┌─────────────────────────────┐
 │        SAITL (Outer Loop)           │◄──┤    SAITL Companion App      │
-│ • Intent Ledger & Intent Coach      │   │ • RBAC CRUD over Services   │
+│ • Intent Ledger & Intent Coach      │   │ • Secured CRUD over Services   │
 │ • Design Doc & Sub-Agent Compiler   │   │ • HITL Review & Approvals   │
 │ • Cross-Model Code Review           │   │ • [FIX THE SYSTEM] Ingress  │
 │ • Regression Tests & Injectable RSI │   │ • Resource-Gap Alerts       │
@@ -126,11 +132,11 @@ Unifies the file-based specification structure from `.agents/rules/saitl_archite
 
 ## 4. Core Operational Workflows
 
-### 4.1 Progressive Intent Loop ("Start Working, Act Surprised") `[Settled]`
-To counteract the human tendency to withhold implicit mental context until concrete behavior exposes the gap:
+### 4.1 Progressive Intent Loop `[Settled]`
+To support any level of initial specification—from zero intent to 100% complete—without stalling on waterfall design:
 1. **Never Block on Sparse Intent:** SAITL must never stall its creation workflow due to thin or incomplete initial intent specs.
-2. **Ship Hello World Immediately:** Given minimal intent, SAITL compiles and stands up a fully operational **SAITL Hello World Configuration** (Outer Loop + minimal Inner Loop + empty/minimal Companion App + Managed Services wiring) that works reliably even if it has almost no domain features yet.
-3. **Observe & React:** The HITL exercises the working system, notices what is missing or unexpected ("acts surprised"), and submits new or refined Intent.
+2. **Ship Hello World Immediately:** Given zero or minimal intent, SAITL compiles and stands up a fully operational **SAITL Hello World Configuration** (Outer Loop + minimal Inner Loop + empty/minimal Companion App + Managed Services wiring) that works reliably even if it has almost no domain features yet.
+3. **Observe & Iterate:** The HITL exercises the working system and iteratively appends or refines Intent—either in small increments or all at once.
 4. **Loop & Regression-Test:** SAITL ingests the new Intent, re-compiles affected Sub-Agents and Companion App pieces, runs regression checks against *all* prior intents, and ships the next working increment.
 
 ### 4.2 Intent Ingestion & the Intent Coach (`What-Not-How Guard`) `[Settled]`
@@ -162,11 +168,15 @@ Because thinking in declarative Intents/OKRs is unnatural for most humans (espec
 3. **Strict Intent Boundary:** RSI optimizes **strictly against explicitly declared Intent**—it must never invent unstated optimization goals.
 4. **Outputs:** Targeted improvement proposals injected into the next cycle (updating skill rules, refining sub-agent prompts/code, or compacting accumulated failure-mode entries when thresholds are exceeded).
 
+### 4.6 Rollback to Last Known Good & "On-the-Hook" HITL Contract `[Settled]`
+1. **Implicit Intent-Change Contract ("On the Hook"):** Submitting an intent change carries an implicit contract that the HITL will be available for any required deployment intervention. If the HITL fails to complete their required intervention, SAITL automatically rolls back the pending intent change until they do.
+2. **Universal Failure Rollback:** Any failure during an RSI pass, deployment, or other system modification triggers an automatic rollback to the **last known working version** until the change is verified and deployed cleanly—implying Cloudflare version/deployment rollback controls on **SAITL CFOS**.
+
 ---
 
 ## 5. Deferred & Open Design Modules `[Deferred — Iterative Discovery]`
 
-Downstream skills must expose clean interfaces/placeholders for these four areas rather than hardcoding premature solutions:
+Downstream skills must expose clean interfaces/placeholders for these areas rather than hardcoding premature solutions:
 
 1. **Formal `SAITL Intent` Schema & Compaction Rules (`[Draft — Needs Definition]`):**
    - Exact representation of declarative intent entries, examples ("good enough" vs. "perfect"), OKR-style priority weighting, and how ephemeral cycle tests are derived and compacted over time.
@@ -185,6 +195,8 @@ Downstream skills must expose clean interfaces/placeholders for these four areas
    - Preventing stateless LLM sessions from needlessly rewriting already-working sub-agents or entire codebases during small intent edits (e.g., canonical access points, bounded cycle lookback). Intentionally excluded from the current initiative.
 5. **Dynamic Workload-Split HITL Review Policy (`[Open Trade-off]`):**
    - Whether/when humans should review the Outer Loop's dynamic decisions on splitting work across Sub-Agents/clients between runs (arguments for: catches structural misunderstandings early; arguments against: leaks "How" back into the HITL).
+6. **`SAITL Desktop` Dry-Run Execution of Sub-Agents (`[Deferred — Prototype Discovery]`):**
+   - How **SAITL Desktop** dry-run tests Sub-Agents prior to a `Desktop → CFOS` handoff. Current leaning: run each sub-agent's skill *internally* inside **SAITL Desktop** rather than invoking already-deployed CFOS sub-agents—acknowledging open trade-offs around unforeseen side effects, deployment parity, and rollback complexity.
 
 ---
 
@@ -212,7 +224,7 @@ This seed is structured to decompose cleanly into modular `SKILL.md` files:
 
 | Skill Layer | Proposed Skill Module | Scope & Responsibilities |
 | :--- | :--- | :--- |
-| **Universal** | `saitl-bootstrap` | Stand up a working **SAITL Hello World Configuration**; run the **Progressive Intent Loop** ("Start Working, Act Surprised"). |
+| **Universal** | `saitl-bootstrap` | Stand up a working **SAITL Hello World Configuration**; run the **Progressive Intent Loop** (0%→100% intent). |
 | **Universal** | `saitl-intent-coach` | Ingest intent from **SAITL Desktop** or **SAITL Companion App**; run the **What-Not-How Guard**; maintain `outer-loop/entries/` and `core-invariants.yaml`. |
 | **Universal** | `saitl-outer-loop` | Compile active intents + addenda into Design Doc, Sub-Agent specs/code, and test harnesses; enforce **Cross-Model Code Review** and **Decision Model** pre-routing; run **Golden Suite** regression tests. |
 | **Universal** | `saitl-sub-agent` | Scaffold and run headless, non-RSI **SAITL Sub-Agents** with private DO SQLite cycle/git logging, external **SAITL Managed Services** I/O, and **Cycle Telemetry Return**. |
